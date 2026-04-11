@@ -323,7 +323,7 @@ def create_mcp_server(aura_manager: AuraManager, namespace: str = "") -> FastMCP
 async def main(
     client_id: str,
     client_secret: str,
-    transport: Literal["stdio", "sse", "http"] = "stdio",
+    transport: Literal["stdio", "http"] = "stdio",
     namespace: str = "",
     host: str = "127.0.0.1",
     port: int = 8000,
@@ -336,23 +336,23 @@ async def main(
     logger.info("Starting MCP Neo4j Aura Manager Server")
     
     aura_manager = AuraManager(client_id, client_secret)
-    custom_middleware = [
-        Middleware(
-            CORSMiddleware,
-            allow_origins=allow_origins,
-            allow_methods=["GET", "POST"],
-            allow_headers=["*"],
-        ),
-        Middleware(TrustedHostMiddleware,
-                   allowed_hosts=allowed_hosts)
-    ]
-    
+
     # Create MCP server
     mcp = create_mcp_server(aura_manager, namespace)
 
     # Run the server with the specified transport
     match transport:
         case "http":
+            custom_middleware = [
+                Middleware(
+                    CORSMiddleware,
+                    allow_origins=allow_origins,
+                    allow_methods=["GET", "POST"],
+                    allow_headers=["*"],
+                ),
+                Middleware(TrustedHostMiddleware,
+                           allowed_hosts=allowed_hosts)
+            ]
             logger.info(
                 f"Running Neo4j Aura Manager MCP Server with HTTP transport on {host}:{port}..."
             )
@@ -363,18 +363,12 @@ async def main(
         case "stdio":
             logger.info("Running Neo4j Aura Manager MCP Server with stdio transport...")
             await mcp.run_stdio_async()
-        case "sse":
-            logger.info(
-                f"Running Neo4j Aura Manager MCP Server with SSE transport on {host}:{port}..."
-            )
-            logger.info(f"Stateless mode: {stateless}")
-            await mcp.run_http_async(host=host, port=port, path=path, middleware=custom_middleware, transport="sse", stateless_http=stateless)
         case _:
             logger.error(
-                f"Invalid transport: {transport} | Must be either 'stdio', 'sse', or 'http'"
+                f"Invalid transport: {transport} | Must be either 'stdio' or 'http'"
             )
             raise ValueError(
-                f"Invalid transport: {transport} | Must be either 'stdio', 'sse', or 'http'"
+                f"Invalid transport: {transport} | Must be either 'stdio' or 'http'"
             )
 
 

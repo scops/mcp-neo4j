@@ -107,7 +107,7 @@ def sample_env_vars():
         "NEO4J_USERNAME": "envuser",
         "NEO4J_PASSWORD": "envpass",
         "NEO4J_DATABASE": "envdb",
-        "NEO4J_TRANSPORT": "sse",
+        "NEO4J_TRANSPORT": "http",
         "NEO4J_MCP_SERVER_HOST": "envhost",
         "NEO4J_MCP_SERVER_PORT": "8080",
         "NEO4J_MCP_SERVER_PATH": "/env/",
@@ -167,7 +167,7 @@ def test_all_env_vars_provided(clean_env, set_env_vars, args_factory):
     assert config["username"] == "envuser"
     assert config["password"] == "envpass"
     assert config["database"] == "envdb"
-    assert config["transport"] == "sse"
+    assert config["transport"] == "http"
     assert config["host"] == "envhost"
     assert config["port"] == 8080
     assert config["path"] == "/env/"
@@ -281,12 +281,12 @@ def test_non_stdio_transport_uses_defaults(clean_env, args_factory, mock_logger)
 def test_non_stdio_transport_with_server_config(clean_env, args_factory, mock_logger):
     """Test that non-stdio transport uses provided server config without warnings."""
     args = args_factory(
-        transport="sse", server_host="myhost", server_port=9999, server_path="/mypath/"
+        transport="http", server_host="myhost", server_port=9999, server_path="/mypath/"
     )
 
     config = process_config(args)
 
-    assert config["transport"] == "sse"
+    assert config["transport"] == "http"
     assert config["host"] == "myhost"
     assert config["port"] == 9999
     assert config["path"] == "/mypath/"
@@ -314,7 +314,6 @@ def test_env_var_port_conversion(clean_env, args_factory, mock_logger):
     [
         ("stdio", None, None, None, 0),  # stdio with no server config
         ("http", "127.0.0.1", 8000, "/mcp/", 3),  # http with defaults
-        ("sse", "127.0.0.1", 8000, "/mcp/", 3),  # sse with defaults
     ],
 )
 def test_mixed_transport_scenarios(
@@ -748,8 +747,14 @@ def test_read_only_defaults_and_precedence(clean_env, args_factory):
 
 def test_sample_cli_args(clean_env, args_factory):
     """Test sample configuration via CLI arguments."""
-    assert process_config(args_factory(schema_sample_size=1000))["schema_sample_size"] == 1000
-    assert process_config(args_factory(schema_sample_size=500))["schema_sample_size"] == 500
+    assert (
+        process_config(args_factory(schema_sample_size=1000))["schema_sample_size"]
+        == 1000
+    )
+    assert (
+        process_config(args_factory(schema_sample_size=500))["schema_sample_size"]
+        == 500
+    )
     assert process_config(args_factory(schema_sample_size=0))["schema_sample_size"] == 0
 
 
@@ -770,14 +775,17 @@ def test_sample_defaults(clean_env, args_factory):
 def test_sample_cli_overrides_env(clean_env, args_factory):
     """Test that CLI arguments override environment variables for sample."""
     os.environ["NEO4J_SCHEMA_SAMPLE_SIZE"] = "1000"
-    assert process_config(args_factory(schema_sample_size=500))["schema_sample_size"] == 500
+    assert (
+        process_config(args_factory(schema_sample_size=500))["schema_sample_size"]
+        == 500
+    )
 
 
 def test_sample_invalid_env_var(clean_env, args_factory, mock_logger):
     """Test sample with invalid environment variable value."""
     os.environ["NEO4J_SCHEMA_SAMPLE_SIZE"] = "not_a_number"
     config = process_config(args_factory())
-    
+
     # Should default to None and log warning
     assert config["schema_sample_size"] is None
     mock_logger.warning.assert_called_with(

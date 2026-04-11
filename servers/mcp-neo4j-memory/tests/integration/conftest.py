@@ -54,39 +54,6 @@ def mcp_server(neo4j_driver, memory):
     return create_mcp_server(neo4j_driver, memory)
 
 
-@pytest_asyncio.fixture
-async def sse_server(setup: Neo4jContainer):
-    """Start the MCP server in SSE mode."""
-
-
-    process = await asyncio.create_subprocess_exec(
-        "uv", "run", "mcp-neo4j-memory",
-        "--transport", "sse",
-        "--server-host", "127.0.0.1",
-        "--server-port", "8002",
-        "--db-url", setup.get_connection_url(),
-        "--username", setup.username,
-        "--password", setup.password,
-        "--database", "neo4j",
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        cwd=os.getcwd()
-    )
-
-    await asyncio.sleep(3)
-
-    if process.returncode is not None:
-        stdout, stderr = await process.communicate()
-        raise RuntimeError(f"Server failed to start. stdout: {stdout.decode()}, stderr: {stderr.decode()}")
-
-    yield process
-
-    try:
-        process.terminate()
-        await asyncio.wait_for(process.wait(), timeout=5.0)
-    except asyncio.TimeoutError:
-        process.kill()
-        await process.wait()
 
 
 @pytest_asyncio.fixture

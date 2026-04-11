@@ -19,7 +19,7 @@ def main():
                         default=os.environ.get("NEO4J_AURA_CLIENT_ID"))
     parser.add_argument("--client-secret", help="Neo4j Aura API Client Secret", 
                         default=os.environ.get("NEO4J_AURA_CLIENT_SECRET"))
-    parser.add_argument("--transport", default=None, help="Transport type")
+    parser.add_argument("--transport", default=None, help="Transport type (stdio, http)")
     parser.add_argument("--namespace", default=None, help="Tool namespace prefix")
     parser.add_argument("--server-host", default=None, help="Server host")
     parser.add_argument("--server-port", default=None, help="Server port")

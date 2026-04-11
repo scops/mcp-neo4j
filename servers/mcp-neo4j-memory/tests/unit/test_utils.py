@@ -84,7 +84,7 @@ def sample_env_vars():
         "NEO4J_USERNAME": "envuser",
         "NEO4J_PASSWORD": "envpass",
         "NEO4J_DATABASE": "envdb",
-        "NEO4J_TRANSPORT": "sse",
+        "NEO4J_TRANSPORT": "http",
         "NEO4J_MCP_SERVER_HOST": "envhost",
         "NEO4J_MCP_SERVER_PORT": "8080",
         "NEO4J_MCP_SERVER_PATH": "/env/",
@@ -115,7 +115,7 @@ def expected_defaults():
         "port": None,
         "path": None,
         "allow_origins": [],
-        "allowed_hosts": ["localhost", "127.0.0.1"],
+        "allowed_hosts": ["localhost", "127.0.0.1", "[::1]"],
     }
 
 
@@ -144,7 +144,7 @@ def test_all_env_vars_provided(clean_env, set_env_vars, args_factory):
     assert config["neo4j_user"] == "envuser"
     assert config["neo4j_password"] == "envpass"
     assert config["neo4j_database"] == "envdb"
-    assert config["transport"] == "sse"
+    assert config["transport"] == "http"
     assert config["host"] == "envhost"
     assert config["port"] == 8080
     assert config["path"] == "/env/"
@@ -253,15 +253,15 @@ def test_non_stdio_transport_uses_defaults(clean_env, args_factory, mock_logger)
 def test_non_stdio_transport_with_server_config(clean_env, args_factory, mock_logger):
     """Test that non-stdio transport uses provided server config without warnings."""
     args = args_factory(
-        transport="sse",
+        transport="http",
         server_host="myhost",
         server_port=9999,
         server_path="/mypath/"
     )
-    
+
     config = process_config(args)
-    
-    assert config["transport"] == "sse"
+
+    assert config["transport"] == "http"
     assert config["host"] == "myhost"
     assert config["port"] == 9999
     assert config["path"] == "/mypath/"
@@ -287,7 +287,6 @@ def test_env_var_port_conversion(clean_env, args_factory, mock_logger):
 @pytest.mark.parametrize("transport,expected_host,expected_port,expected_path,expected_warning_count", [
     ("stdio", None, None, None, 0),  # stdio with no server config
     ("http", "127.0.0.1", 8000, "/mcp/", 3),  # http with defaults
-    ("sse", "127.0.0.1", 8000, "/mcp/", 3),   # sse with defaults
 ])
 def test_mixed_transport_scenarios(clean_env, args_factory, mock_logger, transport, expected_host, expected_port, expected_path, expected_warning_count):
     """Test various combinations of transport with server config."""
@@ -415,7 +414,7 @@ def test_allowed_hosts_defaults(clean_env, args_factory, mock_logger):
     args = args_factory()
     config = process_config(args)
 
-    assert config["allowed_hosts"] == ["localhost", "127.0.0.1"]
+    assert config["allowed_hosts"] == ["localhost", "127.0.0.1", "[::1]"]
 
     # Check that info message was logged about secure defaults
     info_calls = [call.args[0] for call in mock_logger.info.call_args_list]

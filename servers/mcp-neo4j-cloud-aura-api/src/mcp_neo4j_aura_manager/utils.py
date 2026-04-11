@@ -5,7 +5,7 @@ from typing import Union, Literal
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
-ALLOWED_TRANSPORTS = ["stdio", "http", "sse"]
+ALLOWED_TRANSPORTS = ["stdio", "http"]
 
 def get_logger(name: str) -> logging.Logger:
     """Get a logger instance with consistent configuration."""
@@ -100,7 +100,7 @@ def parse_client_secret(args: argparse.Namespace) -> str:
             logger.error("Error: No Neo4j Aura Client Secret provided. Please provide it as an argument or environment variable.")
             raise ValueError("No Neo4j Aura Client Secret provided. Please provide it as an argument or environment variable.")
 
-def parse_transport(args: argparse.Namespace) -> Literal["stdio", "http", "sse"]:
+def parse_transport(args: argparse.Namespace) -> Literal["stdio", "http"]:
     """
     Parse the transport from the command line arguments or environment variables.
 
@@ -135,7 +135,7 @@ def parse_transport(args: argparse.Namespace) -> Literal["stdio", "http", "sse"]
             logger.info("Info: No transport type provided. Using default: stdio")
             return "stdio"
 
-def parse_server_host(args: argparse.Namespace, transport: Literal["stdio", "http", "sse"]) -> str:
+def parse_server_host(args: argparse.Namespace, transport: Literal["stdio", "http"]) -> str:
     """
     Parse the server host from the command line arguments or environment variables.
 
@@ -143,7 +143,7 @@ def parse_server_host(args: argparse.Namespace, transport: Literal["stdio", "htt
     ----------
     args : argparse.Namespace
         The command line arguments.
-    transport : Literal["stdio", "http", "sse"]
+    transport : Literal["stdio", "http"]
         The transport.
 
     Returns
@@ -172,7 +172,7 @@ def parse_server_host(args: argparse.Namespace, transport: Literal["stdio", "htt
             logger.info("Info: No server host provided and transport is `stdio`. `server_host` will be None.")
             return None
     
-def parse_server_port(args: argparse.Namespace, transport: Literal["stdio", "http", "sse"]) -> int:
+def parse_server_port(args: argparse.Namespace, transport: Literal["stdio", "http"]) -> int:
     """
     Parse the server port from the command line arguments or environment variables.
 
@@ -180,7 +180,7 @@ def parse_server_port(args: argparse.Namespace, transport: Literal["stdio", "htt
     ----------
     args : argparse.Namespace
         The command line arguments.
-    transport : Literal["stdio", "http", "sse"]
+    transport : Literal["stdio", "http"]
         The transport.
 
     Returns
@@ -209,7 +209,7 @@ def parse_server_port(args: argparse.Namespace, transport: Literal["stdio", "htt
             logger.info("Info: No server port provided and transport is `stdio`. `server_port` will be None.")
             return None
     
-def parse_server_path(args: argparse.Namespace, transport: Literal["stdio", "http", "sse"]) -> str:
+def parse_server_path(args: argparse.Namespace, transport: Literal["stdio", "http"]) -> str:
     """
     Parse the server path from the command line arguments or environment variables.
 
@@ -217,7 +217,7 @@ def parse_server_path(args: argparse.Namespace, transport: Literal["stdio", "htt
     ----------  
     args : argparse.Namespace
         The command line arguments.
-    transport : Literal["stdio", "http", "sse"]
+    transport : Literal["stdio", "http"]
         The transport.
 
     Returns
@@ -306,7 +306,7 @@ def parse_allowed_hosts(args: argparse.Namespace) -> list[str]:
             logger.info(
                 "Info: No allowed hosts provided. Defaulting to secure mode - only localhost and 127.0.0.1 allowed."
             )
-            return ["localhost", "127.0.0.1"]
+            return ["localhost", "127.0.0.1", "[::1]"]
         
 def parse_namespace(args: argparse.Namespace) -> str:
     """
@@ -324,7 +324,7 @@ def parse_namespace(args: argparse.Namespace) -> str:
             logger.info("Info: No namespace provided for tools. No namespace will be used.")
             return ""
 
-def parse_stateless(args: argparse.Namespace, transport: Literal["stdio", "http", "sse"]) -> bool:
+def parse_stateless(args: argparse.Namespace, transport: Literal["stdio", "http"]) -> bool:
     """
     Parse the stateless mode from the command line arguments or environment variables.
 
@@ -332,7 +332,7 @@ def parse_stateless(args: argparse.Namespace, transport: Literal["stdio", "http"
     ----------
     args : argparse.Namespace
         The command line arguments.
-    transport : Literal["stdio", "http", "sse"]
+    transport : Literal["stdio", "http"]
         The transport.
 
     Returns

@@ -244,7 +244,7 @@ def process_config(args: argparse.Namespace) -> dict[str, Union[str, int, None]]
             logger.info(
                 "Info: No allowed hosts provided. Defaulting to secure mode - only localhost and 127.0.0.1 allowed."
             )
-            config["allowed_hosts"] = ["localhost", "127.0.0.1"]
+            config["allowed_hosts"] = ["localhost", "127.0.0.1", "[::1]"]
 
     # parse token limit
     if args.token_limit is not None:
@@ -305,7 +305,9 @@ def process_config(args: argparse.Namespace) -> dict[str, Union[str, int, None]]
     else:
         if os.getenv("NEO4J_SCHEMA_SAMPLE_SIZE") is not None:
             try:
-                config["schema_sample_size"] = int(os.getenv("NEO4J_SCHEMA_SAMPLE_SIZE"))
+                config["schema_sample_size"] = int(
+                    os.getenv("NEO4J_SCHEMA_SAMPLE_SIZE")
+                )
                 logger.info(
                     f"Info: Default sample size set to {config['schema_sample_size']} via environment variable."
                 )

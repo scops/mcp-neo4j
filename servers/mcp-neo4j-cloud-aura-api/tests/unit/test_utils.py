@@ -178,14 +178,14 @@ class TestParseClientSecret:
 class TestParseTransport:
     def test_parse_transport_from_cli_args(self, clean_env, args_factory):
         """Test parsing transport from CLI arguments."""
-        for transport in ["stdio", "http", "sse"]:
+        for transport in ["stdio", "http"]:
             args = args_factory(transport=transport)
             result = parse_transport(args)
             assert result == transport
 
     def test_parse_transport_from_env_var(self, clean_env, args_factory):
         """Test parsing transport from environment variable."""
-        for transport in ["stdio", "http", "sse"]:
+        for transport in ["stdio", "http"]:
             os.environ["NEO4J_TRANSPORT"] = transport
             args = args_factory()
             result = parse_transport(args)
@@ -194,10 +194,10 @@ class TestParseTransport:
 
     def test_parse_transport_cli_overrides_env(self, clean_env, args_factory):
         """Test that CLI argument takes precedence over environment variable."""
-        os.environ["NEO4J_TRANSPORT"] = "http"
-        args = args_factory(transport="sse")
+        os.environ["NEO4J_TRANSPORT"] = "stdio"
+        args = args_factory(transport="http")
         result = parse_transport(args)
-        assert result == "sse"
+        assert result == "http"
 
     def test_parse_transport_default_stdio(self, clean_env, args_factory, mock_logger):
         """Test that transport defaults to stdio when not provided."""
@@ -511,7 +511,7 @@ class TestParseAllowedHosts:
         """Test that allowed_hosts defaults to secure localhost/127.0.0.1 when not provided."""
         args = args_factory()
         result = parse_allowed_hosts(args)
-        assert result == ["localhost", "127.0.0.1"]
+        assert result == ["localhost", "127.0.0.1", "[::1]"]
 
         # Check that info message was logged
         mock_logger.info.assert_called_once()
@@ -628,14 +628,11 @@ class TestParseStateless:
         # Check that info message was logged
         mock_logger.info.assert_called_once_with("Info: Stateless mode enabled via CLI argument.")
 
-    def test_parse_stateless_sse_transport(self, clean_env, args_factory, mock_logger):
-        """Test stateless with sse transport logs info message."""
-        args = args_factory(stateless=True)
-        result = parse_stateless(args, "sse")
-        assert result is True
-
-        # Check that info message was logged
-        mock_logger.info.assert_called_once_with("Info: Stateless mode enabled via CLI argument.")
+    def test_parse_stateless_sse_transport_invalid(self, clean_env, args_factory, mock_logger):
+        """Test that sse is no longer a valid transport for stateless parsing."""
+        args = args_factory(transport="sse")
+        with pytest.raises(ValueError, match="Invalid transport: sse"):
+            parse_transport(args)
 
     def test_parse_stateless_env_var_case_insensitive(self, clean_env, args_factory):
         """Test that environment variable is case insensitive."""
@@ -679,7 +676,7 @@ class TestProcessConfig:
         """Test process_config when using environment variables."""
         os.environ["NEO4J_AURA_CLIENT_ID"] = "env-client-id"
         os.environ["NEO4J_AURA_CLIENT_SECRET"] = "env-client-secret"
-        os.environ["NEO4J_TRANSPORT"] = "sse"
+        os.environ["NEO4J_TRANSPORT"] = "http"
         os.environ["NEO4J_MCP_SERVER_HOST"] = "env-host"
         os.environ["NEO4J_MCP_SERVER_PORT"] = "8080"
         os.environ["NEO4J_MCP_SERVER_PATH"] = "/env/"
@@ -692,7 +689,7 @@ class TestProcessConfig:
 
         assert config["client_id"] == "env-client-id"
         assert config["client_secret"] == "env-client-secret"
-        assert config["transport"] == "sse"
+        assert config["transport"] == "http"
         assert config["host"] == "env-host"
         assert config["port"] == 8080
         assert config["path"] == "/env/"
@@ -716,7 +713,7 @@ class TestProcessConfig:
         assert config["port"] is None  # None for stdio
         assert config["path"] is None  # None for stdio
         assert config["allow_origins"] == []  # default empty
-        assert config["allowed_hosts"] == ["localhost", "127.0.0.1"]  # default secure
+        assert config["allowed_hosts"] == ["localhost", "127.0.0.1", "[::1]"]  # default secure
         assert config["stateless"] is False  # default
 
     def test_process_config_missing_credentials_raises_error(self, clean_env, args_factory):
@@ -731,7 +728,6 @@ class TestProcessConfig:
         [
             ("stdio", None, None, None),
             ("http", "127.0.0.1", 8000, "/mcp/"),
-            ("sse", "127.0.0.1", 8000, "/mcp/"),
         ],
     )
     def test_process_config_transport_scenarios(

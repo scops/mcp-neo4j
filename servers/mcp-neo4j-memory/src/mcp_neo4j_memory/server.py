@@ -412,7 +412,7 @@ async def main(
     neo4j_user: str,
     neo4j_password: str,
     neo4j_database: str,
-    transport: Literal["stdio", "sse", "http"] = "stdio",
+    transport: Literal["stdio", "http"] = "stdio",
     namespace: str = "",
     host: str = "127.0.0.1",
     port: int = 8000,
@@ -445,18 +445,6 @@ async def main(
     # Create fulltext index
     await memory.create_fulltext_index()
     
-    # Configure security middleware
-    custom_middleware = [
-        Middleware(
-            CORSMiddleware,
-            allow_origins=allow_origins,
-            allow_methods=["GET", "POST"],
-            allow_headers=["*"],
-        ),
-        Middleware(TrustedHostMiddleware,
-                   allowed_hosts=allowed_hosts)
-    ]
-
     # Create MCP server
     mcp = create_mcp_server(memory, namespace)
     logger.info("MCP server created")
@@ -465,13 +453,20 @@ async def main(
     logger.info(f"Starting server with transport: {transport}")
     match transport:
         case "http":
+            custom_middleware = [
+                Middleware(
+                    CORSMiddleware,
+                    allow_origins=allow_origins,
+                    allow_methods=["GET", "POST"],
+                    allow_headers=["*"],
+                ),
+                Middleware(TrustedHostMiddleware,
+                           allowed_hosts=allowed_hosts)
+            ]
             logger.info(f"HTTP server starting on {host}:{port}{path}")
             await mcp.run_http_async(host=host, port=port, path=path, middleware=custom_middleware)
         case "stdio":
             logger.info("STDIO server starting")
             await mcp.run_stdio_async()
-        case "sse":
-            logger.info(f"SSE server starting on {host}:{port}{path}")
-            await mcp.run_http_async(host=host, port=port, path=path, middleware=custom_middleware, transport="sse")
         case _:
             raise ValueError(f"Unsupported transport: {transport}")

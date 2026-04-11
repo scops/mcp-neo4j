@@ -18,14 +18,14 @@ from mcp_neo4j_data_modeling.utils import (
 class TestParseTransport:
     def test_parse_transport_from_cli_args(self, clean_env, args_factory):
         """Test parsing transport from CLI arguments."""
-        for transport in ["stdio", "http", "sse"]:
+        for transport in ["stdio", "http"]:
             args = args_factory(transport=transport)
             result = parse_transport(args)
             assert result == transport
 
     def test_parse_transport_from_env_var(self, clean_env, args_factory):
         """Test parsing transport from environment variable."""
-        for transport in ["stdio", "http", "sse"]:
+        for transport in ["stdio", "http"]:
             os.environ["NEO4J_TRANSPORT"] = transport
             args = args_factory()
             result = parse_transport(args)
@@ -34,10 +34,10 @@ class TestParseTransport:
 
     def test_parse_transport_cli_overrides_env(self, clean_env, args_factory):
         """Test that CLI argument takes precedence over environment variable."""
-        os.environ["NEO4J_TRANSPORT"] = "http"
-        args = args_factory(transport="sse")
+        os.environ["NEO4J_TRANSPORT"] = "stdio"
+        args = args_factory(transport="http")
         result = parse_transport(args)
-        assert result == "sse"
+        assert result == "http"
 
     @patch("mcp_neo4j_data_modeling.utils.logger")
     def test_parse_transport_default_stdio(self, mock_logger, clean_env, args_factory):
@@ -58,6 +58,16 @@ class TestParseTransport:
         """Test that invalid transport in CLI raises ValueError."""
         args = args_factory(transport="invalid")
         with pytest.raises(ValueError, match="Invalid transport: invalid"):
+            parse_transport(args)
+
+        # Check that error was logged
+        mock_logger.error.assert_called_once()
+
+    @patch("mcp_neo4j_data_modeling.utils.logger")
+    def test_parse_transport_sse_is_invalid(self, mock_logger, clean_env, args_factory):
+        """Test that sse transport is no longer valid and raises ValueError."""
+        args = args_factory(transport="sse")
+        with pytest.raises(ValueError, match="Invalid transport: sse"):
             parse_transport(args)
 
         # Check that error was logged
@@ -422,7 +432,7 @@ class TestParseAllowedHosts:
         """Test that allowed_hosts defaults to secure localhost/127.0.0.1 when not provided."""
         args = args_factory()
         result = parse_allowed_hosts(args)
-        assert result == ["localhost", "127.0.0.1"]
+        assert result == ["localhost", "127.0.0.1", "[::1]"]
 
         # Check that info message was logged
         mock_logger.info.assert_called_once()
@@ -473,7 +483,7 @@ class TestProcessConfig:
 
     def test_process_config_env_vars(self, clean_env, args_factory):
         """Test process_config when using environment variables."""
-        os.environ["NEO4J_TRANSPORT"] = "sse"
+        os.environ["NEO4J_TRANSPORT"] = "http"
         os.environ["NEO4J_MCP_SERVER_HOST"] = "env-host"
         os.environ["NEO4J_MCP_SERVER_PORT"] = "8080"
         os.environ["NEO4J_MCP_SERVER_PATH"] = "/env/"
@@ -483,7 +493,7 @@ class TestProcessConfig:
         args = args_factory()
         config = process_config(args)
 
-        assert config["transport"] == "sse"
+        assert config["transport"] == "http"
         assert config["host"] == "env-host"
         assert config["port"] == 8080
         assert config["path"] == "/env/"
@@ -502,14 +512,17 @@ class TestProcessConfig:
         assert config["port"] is None  # None for stdio
         assert config["path"] is None  # None for stdio
         assert config["allow_origins"] == []  # default empty
-        assert config["allowed_hosts"] == ["localhost", "127.0.0.1"]  # default secure
+        assert config["allowed_hosts"] == [
+            "localhost",
+            "127.0.0.1",
+            "[::1]",
+        ]  # default secure
 
     @pytest.mark.parametrize(
         "transport,expected_host,expected_port,expected_path",
         [
             ("stdio", None, None, None),
             ("http", "127.0.0.1", 8000, "/mcp/"),
-            ("sse", "127.0.0.1", 8000, "/mcp/"),
         ],
     )
     def test_process_config_transport_scenarios(

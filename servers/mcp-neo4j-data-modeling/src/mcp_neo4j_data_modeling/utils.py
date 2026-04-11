@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_TRANSPORTS = ["stdio", "http", "sse"]
+ALLOWED_TRANSPORTS = ["stdio", "http"]
 
 
 def convert_data_modeling_mcp_property_type_to_neo4j_graphrag_python_package_schema_property_type(
@@ -157,7 +157,7 @@ def format_namespace(namespace: str) -> str:
         return ""
 
 
-def parse_transport(args: argparse.Namespace) -> Literal["stdio", "http", "sse"]:
+def parse_transport(args: argparse.Namespace) -> Literal["stdio", "http"]:
     """
     Parse the transport from the command line arguments or environment variables.
 
@@ -202,7 +202,7 @@ def parse_transport(args: argparse.Namespace) -> Literal["stdio", "http", "sse"]
 
 
 def parse_server_host(
-    args: argparse.Namespace, transport: Literal["stdio", "http", "sse"]
+    args: argparse.Namespace, transport: Literal["stdio", "http"]
 ) -> str:
     """
     Parse the server host from the command line arguments or environment variables.
@@ -211,7 +211,7 @@ def parse_server_host(
     ----------
     args : argparse.Namespace
         The command line arguments.
-    transport : Literal["stdio", "http", "sse"]
+    transport : Literal["stdio", "http"]
         The transport.
 
     Returns
@@ -250,7 +250,7 @@ def parse_server_host(
 
 
 def parse_server_port(
-    args: argparse.Namespace, transport: Literal["stdio", "http", "sse"]
+    args: argparse.Namespace, transport: Literal["stdio", "http"]
 ) -> int:
     """
     Parse the server port from the command line arguments or environment variables.
@@ -259,7 +259,7 @@ def parse_server_port(
     ----------
     args : argparse.Namespace
         The command line arguments.
-    transport : Literal["stdio", "http", "sse"]
+    transport : Literal["stdio", "http"]
         The transport.
 
     Returns
@@ -298,7 +298,7 @@ def parse_server_port(
 
 
 def parse_server_path(
-    args: argparse.Namespace, transport: Literal["stdio", "http", "sse"]
+    args: argparse.Namespace, transport: Literal["stdio", "http"]
 ) -> str:
     """
     Parse the server path from the command line arguments or environment variables.
@@ -307,7 +307,7 @@ def parse_server_path(
     ----------
     args : argparse.Namespace
         The command line arguments.
-    transport : Literal["stdio", "http", "sse"]
+    transport : Literal["stdio", "http"]
         The transport.
 
     Returns
@@ -412,7 +412,7 @@ def parse_allowed_hosts(args: argparse.Namespace) -> list[str]:
             logger.info(
                 "Info: No allowed hosts provided. Defaulting to secure mode - only localhost and 127.0.0.1 allowed."
             )
-            return ["localhost", "127.0.0.1"]
+            return ["localhost", "127.0.0.1", "[::1]"]
 
 
 def parse_namespace(args: argparse.Namespace) -> str:

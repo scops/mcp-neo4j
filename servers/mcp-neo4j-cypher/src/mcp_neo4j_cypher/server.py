@@ -48,9 +48,7 @@ def create_mcp_server(
     read_only: bool = False,
     config_sample_size: int = 1000,
 ) -> FastMCP:
-    mcp: FastMCP = FastMCP(
-        "mcp-neo4j-cypher", stateless_http=True
-    )
+    mcp: FastMCP = FastMCP("mcp-neo4j-cypher", stateless_http=True)
 
     namespace_prefix = _format_namespace(namespace)
     allow_writes = not read_only
@@ -65,7 +63,12 @@ def create_mcp_server(
             openWorldHint=True,
         ),
     )
-    async def get_neo4j_schema(sample_size: int = Field(default=config_sample_size, description="The sample size used to infer the graph schema. Larger samples are slower, but more accurate. Smaller samples are faster, but might miss information.")) -> list[ToolResult]:
+    async def get_neo4j_schema(
+        sample_size: int = Field(
+            default=config_sample_size,
+            description="The sample size used to infer the graph schema. Larger samples are slower, but more accurate. Smaller samples are faster, but might miss information.",
+        ),
+    ) -> list[ToolResult]:
         """
         Returns nodes, their properties (with types and indexed flags), and relationships
         using APOC's schema inspection.
@@ -81,7 +84,9 @@ def create_mcp_server(
         # Use provided sample_size, otherwise fall back to server default - 1000
         effective_sample_size = sample_size if sample_size else config_sample_size
 
-        logger.info(f"Running `get_neo4j_schema` with sample size {effective_sample_size}.")
+        logger.info(
+            f"Running `get_neo4j_schema` with sample size {effective_sample_size}."
+        )
 
         get_schema_query = f"CALL apoc.meta.schema({{sample: {effective_sample_size}}}) YIELD value RETURN value"
 
@@ -151,7 +156,7 @@ def create_mcp_server(
                 database_=database,
                 result_transformer_=lambda r: r.data(),
             )
-        
+
             logger.debug(f"Read query returned {len(results_json)} rows")
 
             schema_clean = clean_schema(results_json[0].get("value"))
@@ -278,7 +283,7 @@ async def main(
     username: str,
     password: str,
     database: str,
-    transport: Literal["stdio", "sse", "http"] = "stdio",
+    transport: Literal["stdio", "http"] = "stdio",
     namespace: str = "",
     host: str = "127.0.0.1",
     port: int = 8000,
@@ -288,7 +293,9 @@ async def main(
     read_timeout: int = 30,
     token_limit: Optional[int] = None,
     read_only: bool = False,
-    schema_sample_size: Optional[int] = None, # this is known as the config_sample_size in the create_mcp_server function
+    schema_sample_size: Optional[
+        int
+    ] = None,  # this is known as the config_sample_size in the create_mcp_server function
 ) -> None:
     logger.info("Starting MCP neo4j Server")
 
@@ -299,23 +306,29 @@ async def main(
             password,
         ),
     )
-    custom_middleware = [
-        Middleware(
-            CORSMiddleware,
-            allow_origins=allow_origins,
-            allow_methods=["GET", "POST"],
-            allow_headers=["*"],
-        ),
-        Middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts),
-    ]
 
     mcp = create_mcp_server(
-        neo4j_driver, database, namespace, read_timeout, token_limit, read_only, schema_sample_size
+        neo4j_driver,
+        database,
+        namespace,
+        read_timeout,
+        token_limit,
+        read_only,
+        schema_sample_size,
     )
 
     # Run the server with the specified transport
     match transport:
         case "http":
+            custom_middleware = [
+                Middleware(
+                    CORSMiddleware,
+                    allow_origins=allow_origins,
+                    allow_methods=["GET", "POST"],
+                    allow_headers=["*"],
+                ),
+                Middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts),
+            ]
             logger.info(
                 f"Running Neo4j Cypher MCP Server with HTTP transport on {host}:{port}..."
             )
@@ -325,23 +338,12 @@ async def main(
         case "stdio":
             logger.info("Running Neo4j Cypher MCP Server with stdio transport...")
             await mcp.run_stdio_async()
-        case "sse":
-            logger.info(
-                f"Running Neo4j Cypher MCP Server with SSE transport on {host}:{port}..."
-            )
-            await mcp.run_http_async(
-                host=host,
-                port=port,
-                path=path,
-                middleware=custom_middleware,
-                transport="sse",
-            )
         case _:
             logger.error(
-                f"Invalid transport: {transport} | Must be either 'stdio', 'sse', or 'http'"
+                f"Invalid transport: {transport} | Must be either 'stdio' or 'http'"
             )
             raise ValueError(
-                f"Invalid transport: {transport} | Must be either 'stdio', 'sse', or 'http'"
+                f"Invalid transport: {transport} | Must be either 'stdio' or 'http'"
             )
 
 

@@ -174,7 +174,7 @@ def process_config(args: argparse.Namespace) -> dict[str, Union[str, int, None]]
             logger.info(
                 "Info: No allowed hosts provided. Defaulting to secure mode - only localhost and 127.0.0.1 allowed."
             )
-            config["allowed_hosts"] = ["localhost", "127.0.0.1"]
+            config["allowed_hosts"] = ["localhost", "127.0.0.1", "[::1]"]
 
     # namespace configuration
     if args.namespace is not None:

@@ -664,7 +664,7 @@ SET end += {{{formatted_props}}}"""
 
         # Build properties section with proper indentation
         # Extract newline to avoid backslash in f-string
-        props_joined = '\n    '.join(props)
+        props_joined = "\n    ".join(props)
         props_section = f"\n    {props_joined}\n" if props else ""
 
         return f"""class {type_pascal_case}(BaseModel):{docstring}
